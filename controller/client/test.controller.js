@@ -5,60 +5,25 @@ const Answer = require("../../models/answer.model");
 const TestHistory = require("../../models/test-history.model");
 const AnswerSelected = require("../../models/answer-selected.model");
 
-// module.exports.getExam = async (req,res) => {
-//     const id = req.params.id;
-
-//     const data =  await Test.find({IDBKT: id})
-
-//     if(data.length>0){
-//         return res.json({"success": true,"data": data})
-//     }
-//     res.json({success: false})
-// }
-
-// module.exports.getAnswer = async (req,res) => {
-//     const idCauHoi = req.params.id;
-
-//     const data = await Answer.find({IDCauHoi: idCauHoi})
-
-//     if(data.length>0){
-//         return res.json({success: true,listAnswer: data})
-//     }
-//     res.json({success: false});
-// }
-
-// module.exports.getPoint = async (req,res) => {
-
-//     const answer = req.body.answer
-//     const totalQuestion = req.body.totalQuestion
-//     const pointPerTotal = parseFloat((10/totalQuestion).toFixed(2))
-
-//     const results = await Promise.all(answer.map(async (item) => {
-//         const value = await Answer.find({"IDCauHoi": item.questionID,isCorrect: true})
-//         if(value.tieuDe == item.value) return item;
-//         return null;
-//     })  
-//     )
-//     const correct = results.filter(item => item !== null)
-
-//     const point = (correct.length*pointPerTotal);
-
-//     res.json({
-//         "success": true,
-//         "mark": point,
-//         "countCorrect": correct.length,
-//         "totalQuestion": totalQuestion
-//     })
-
-// }
 
 // [GET] /test/
 module.exports.getExam = async (req, res) => {
     try {
         const listTest = await Test.find();
-        console.log(listTest);
-
-        return res.json({ "success": true, "listTest": listTest });
+        const listTestNew = await Promise.all(listTest.map(async (item) => {
+            const find = await TestHistory.find({"IDTest": item._id});
+            if(find.length > 0){
+                return {
+                    ...item.toObject(),
+                    "isDone": true
+                }   
+            }
+            return {
+                    ...item.toObject(),
+                    "isDone": false
+                }   
+        }))
+        return res.json({ "success": true, "listTest": listTestNew });
     } catch (error) {
         return res.json({ "success": false, "message": error });
     }

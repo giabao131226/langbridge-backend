@@ -3,6 +3,8 @@ const Users = require('../../models/user.model')
 const TestHistory = require("../../models/test-history.model");
 const Test = require("../../models/test2.model");
 const validate = require('../../helper/validate.helper')
+const AnswerSelected = require("../../models/answer-selected.model");
+const Answer = require("../../models/answer.model")
 const jwt = require("jsonwebtoken");
 
 module.exports.home = async (req, res) => {
@@ -122,17 +124,61 @@ module.exports.signIn = async (req, res) => {
 module.exports.GetTestHistory = async (req, res) => {
     try {
         const IDAccount = req.params.id;
+        console.log(IDAccount);
         const countTestHistory = await TestHistory.countDocuments({ "IDAccount": IDAccount });
         const countTest = await Test.countDocuments({ "deleted": false, "status": "active" });
-        console.log(countTestHistory,countTest);
+        const listTest = await TestHistory.find({"IDAccount": IDAccount}).populate("IDTest");
         return res.json({
             "success": true, "detail": {
                 "countTestHistory": countTestHistory,
                 "countTest": countTest
-            }
+            },
+            listTest: listTest
         })
     } catch (error) {
         console.log(error);
         return res.json({ "success": false, "message": error });
     }
+}
+// [GET] /test-history/a/:id
+module.exports.GetHistoryA = async (req,res) => {
+    try{
+        const idAccount = req.params.idAccount;
+        console.log(idAccount);
+        const listTestHistory = await TestHistory.find({"IDAccount": idAccount});
+        return res.json({
+            "success": true,
+            "listTestHistory": listTestHistory
+        })
+    }catch(error){
+        console.log(error);
+        return res.json({"success": false});
+    }
+}
+// [GET] /test-history/detail/:id
+module.exports.GetTestHistoryDetail = async (req,res) => {
+    const idTest = req.params.idTest;
+    const idAccount = req.params.idAccount;
+    console.log(idTest,idAccount);
+
+    const testHistoryResult = await TestHistory.findOne({"IDAccount": idAccount,"IDTest": idTest}).populate("IDTest");
+    const answerSelected = await AnswerSelected.find({"testHistoryID": testHistoryResult._id}).populate("IDQuestion");
+    const listQuestion = answerSelected.map((item) => {
+        return item.IDQuestion;
+    })
+    const listTestHistory = await Promise.all(answerSelected.map(async (item) => {
+        const answer = await Answer.find({"IDCauHoi": item.IDQuestion._id});
+        const data = {
+            "IDSelectedAnswer": item.IDSelectedAnswer,
+            "testHistoryID": item.testHistoryID,
+            "IDQuestion": {
+                ...item.IDQuestion.toObject(),
+                "answer": answer
+            }
+        }
+        return data;
+    }))
+    return res.json({"success": true,"testHistoryDetail": testHistoryResult,"listTestHistory": listTestHistory});
+    
+    
 }

@@ -8,6 +8,7 @@ module.exports.getAccounts = async (req, res) => {
     const page = parseInt(req.query.page) || 1;
     const status = req.query.status;
     const level = req.query.level;
+    const textSearch = req.query.textSearch;
 
     if(level!="all") find.level = level
 

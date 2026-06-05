@@ -12,7 +12,7 @@ const TestHistorySchema = mongoose.Schema({
         type: Date,
         default: Date.now
     },
-    "Score": Number,
+    "score": Number,
     "timeTaken": Number
 })
 
